@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Work Report · 近期主要工作总结与规划</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.19.3/dist/xlsx.full.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="grain"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="dot"></div>
+      <div class="brand-text">
+        <div class="brand-name">近期主要工作总结及四月规划</div>
+        <div class="brand-sub">Excel 导入 · 表单补录 · 统一输出汇报页</div>
+      </div>
+    </div>
+    <div class="meta">
+      <span class="badge">MIT 开源</span>
+      <span class="badge ghost" id="last-updated">更新：--</span>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">开源工作流</div>
+        <h1>一键汇报：Excel 自动识别列名，秒级生成可交互的汇报页</h1>
+        <p>支持 Excel 批量导入与网页表单新增，自动生成总结洞察、部门成果与时间线。</p>
+        <div class="hero-actions">
+          <button class="chip active" data-panel="import">Excel 导入</button>
+          <button class="chip" data-panel="form">表单新增</button>
+          <button class="chip" id="download-json">导出 JSON</button>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="ring ring-a"></div>
+        <div class="ring ring-b"></div>
+        <div class="ring ring-c"></div>
+        <div class="hero-grid">
+          <div class="stat">
+            <div class="stat-num" id="stat-done">0</div>
+            <div class="stat-label">已完成需求</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num" id="stat-two-weeks">0</div>
+            <div class="stat-label">两周内需求</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num" id="stat-month">0</div>
+            <div class="stat-label">一月内需求</div>
+          </div>
+          <div class="stat">
+            <div class="stat-num" id="stat-total">0</div>
+            <div class="stat-label">总需求</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="panel" id="panel-import">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Excel 导入</div>
+            <div class="panel-sub">自动识别列名，支持 .xlsx / .xls / .csv</div>
+          </div>
+          <div class="panel-actions">
+            <a class="ghost-btn" href="examples/template.csv" download>下载模板 CSV</a>
+          </div>
+        </div>
+        <label class="upload">
+          <input type="file" id="file-input" accept=".xlsx,.xls,.csv" />
+          <div class="upload-body">
+            <div class="upload-title">拖拽或点击上传文件</div>
+            <div class="upload-hint">示例列名：部门、事项、状态、日期、类别</div>
+          </div>
+        </label>
+        <div class="mapping" id="mapping"></div>
+      </div>
+
+      <div class="panel hidden" id="panel-form">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">表单新增</div>
+            <div class="panel-sub">补充单条需求，实时进入汇报视图</div>
+          </div>
+        </div>
+        <form class="form" id="item-form">
+          <label>
+            部门
+            <input type="text" name="department" placeholder="如：大产品 / 售后" required />
+          </label>
+          <label>
+            事项
+            <input type="text" name="title" placeholder="如：仓库抽检查询优化" required />
+          </label>
+          <label>
+            状态
+            <select name="status" required>
+              <option value="done">完成</option>
+              <option value="two_weeks">两周内</option>
+              <option value="one_month">一月内</option>
+            </select>
+          </label>
+          <label>
+            日期 / 月份
+            <input type="text" name="date" placeholder="如：2026-03-15 / 3月" />
+          </label>
+          <label>
+            类别（可选）
+            <input type="text" name="category" placeholder="如：日常协助 / 系统问题" />
+          </label>
+          <button type="submit" class="primary">添加到汇报</button>
+        </form>
+      </div>
+
+      <div class="panel preview">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">实时预览</div>
+            <div class="panel-sub">生成的汇报视图将在此更新</div>
+          </div>
+        </div>
+        <div id="report">
+          <section class="insights">
+            <div class="section-title">
+              <div class="title">总结洞察</div>
+              <div class="subtitle">自动生成，可直接口播</div>
+            </div>
+            <div class="insight-grid" id="insight-grid"></div>
+          </section>
+
+          <section class="departments">
+            <div class="section-title">
+              <div class="title">部门成果概览</div>
+              <div class="subtitle">完成 vs 计划</div>
+            </div>
+            <div class="dept-grid" id="dept-grid"></div>
+          </section>
+
+          <section class="ops" id="ops-section">
+            <div class="section-title">
+              <div class="title">日常事务与项目协助</div>
+              <div class="subtitle">及时响应业务咨询与系统问题</div>
+            </div>
+            <ul class="ops-list" id="ops-list"></ul>
+          </section>
+
+          <section class="timeline">
+            <div class="section-title">
+              <div class="title">时间线</div>
+              <div class="subtitle">完成节奏分月 / 分周期</div>
+            </div>
+            <div class="timeline-accordion" id="timeline"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>Work Report · 开源项目</div>
+    <div>支持 Excel 导入与表单补录</div>
+  </footer>
+</body>
+</html>
